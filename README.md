@@ -201,6 +201,6 @@ support.
 
 ## License
 
-The code in this repository is available under the MIT License; see
-[`LICENSE`](LICENSE). Using the Pulsate services it connects to requires a
-Pulsate account and a Web SDK key issued for your app.
+This repository is not open source. It is provided under the Pulsate Web SDK
+License; see [`LICENSE`](LICENSE). You may use it only if you have a valid
+written agreement with Pulsate covering the Pulsate services.
