@@ -98,10 +98,17 @@ package.
 Call `addUser` from the sign-in handler, not from an effect that can run more
 than once.
 
-`addUser` returns nothing. A wrong key or an unregistered domain is reported to
-the error handler only. `getUnreadCount` calls back once the session is active,
-so the app treats its first callback as "signed in" and shows the sign-in form
-again if the error handler fires first.
+`addUser` returns nothing. Every failed request goes to the error handler,
+also during sign-in. The app tells two cases apart there:
+
+- **The session did not start** (wrong key, unregistered domain, no network):
+  `pws` is missing, or the status is 401. The app shows the sign-in form again.
+- **The session started and a later request failed**, for example the member's
+  details were rejected: `pws` is there. The member stays signed in and the
+  error is shown.
+
+`getUnreadCount` calls back once the session is active, so the app treats its
+first callback as "signed in".
 
 The SDK keeps the member in `sessionStorage` under `pws`, so the session
 survives a reload in the same tab. On start, the app checks for `pws` and skips
@@ -118,9 +125,13 @@ large (full-screen) in-apps are shown on the web.
 
 To choose the moment yourself, untick **Show the waiting in-app message right
 after sign-in**. The app then calls `addUser(member, { showInapp: false })`, and
-**Show waiting in-app** in the developer panel calls `getInappNotification`,
-which shows the modal.
-Its callback gets `null` when nothing is waiting.
+a **Show waiting in-app** button appears in the developer panel. It calls
+`getInappNotification` and then goes away.
+
+`getInappNotification` shows the in-app that came with sign-in, every time it is
+called, so call it once. Its callback gets `null` when there is none; otherwise
+do not rely on the value. The SDK keeps that in-app in memory only, so it is
+lost on a page reload.
 
 ### Feed and unread count
 

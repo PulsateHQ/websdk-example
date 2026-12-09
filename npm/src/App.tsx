@@ -30,6 +30,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [transferDone, setTransferDone] = useState(false);
+  // True after a sign-in with { showInapp: false }, until the in-app is shown.
+  const [inAppHeldBack, setInAppHeldBack] = useState(false);
 
   // addUser returns nothing, and a wrong key or a blocked domain is only
   // reported to the error handler. getUnreadCount calls back once the session
@@ -55,6 +57,7 @@ export default function App() {
       log.call("pulsate().addUser", [newMember, { showInapp: false }]);
       pulsate().addUser(newMember, { showInapp: false });
     }
+    setInAppHeldBack(!showInapp);
     waitForSession();
   }
 
@@ -66,14 +69,21 @@ export default function App() {
     log.call("pulsate().getUnreadCount");
     pulsate().getUnreadCount((data) => {
       if (attempt !== sessionAttempt.current) return; // an older attempt
-      waitingForSession.current = false;
       log.result("Session active. getUnreadCount", data);
       setUnreadCount(data.unreadCount);
-      // The SDK's own copy of the member also survives a reload.
-      setMember(JSON.parse(sessionStorage.getItem("pws") ?? "{}"));
-      setView("overview");
-      setScreen("bank");
+      sessionStarted();
     });
+  }
+
+  // Runs once per sign-in: from the callback above, or from the error handler
+  // when the session started but a later request failed (step 3).
+  function sessionStarted() {
+    if (!waitingForSession.current) return;
+    waitingForSession.current = false;
+    // The SDK's own copy of the member also survives a reload.
+    setMember(JSON.parse(sessionStorage.getItem("pws") ?? "{}"));
+    setView("overview");
+    setScreen("bank");
   }
 
   function signInFailed() {
@@ -104,9 +114,12 @@ export default function App() {
 
   // 2b. In-app messages, at a moment you choose: sign in with
   //     { showInapp: false }, then call getInappNotification when the screen is
-  //     ready for it. The SDK shows the waiting in-app as a modal. The callback
-  //     gets null when nothing is waiting.
+  //     ready for it. It shows the in-app that came with sign-in, every time it
+  //     is called, so call it once. The callback gets null when there is none;
+  //     otherwise do not rely on the value. The SDK keeps that in-app in memory
+  //     only, so it is lost on a page reload.
   function showWaitingInApp() {
+    setInAppHeldBack(false);
     log.call("pulsate().getInappNotification");
     pulsate().getInappNotification((inApp) => {
       log.result("getInappNotification", inApp === null ? "No in-app is waiting" : "In-app shown");
@@ -159,10 +172,22 @@ export default function App() {
   // -------------------------------------------------------------------------
 
   // error.status: 401 key or domain, 400 validation, 500 server, none = network.
+  //
+  // Every failed request lands here, also during sign-in. The SDK writes "pws"
+  // only after the session has started, so that tells the two cases apart:
+  // - no "pws", or a 401: the session did not start, or Pulsate refused it
+  // - "pws" is there: the session is active and a later request failed, for
+  //   example the member's details. The member stays signed in.
   function handlePulsateError(pulsateError: PulsateError) {
     log.error("Error handler", { status: pulsateError.status, message: pulsateError.message });
     setError(`Pulsate error ${pulsateError.status ?? ""}: ${pulsateError.message}`);
-    if (waitingForSession.current) signInFailed();
+
+    if (!waitingForSession.current) return;
+    if (!hasPulsateSession() || pulsateError.status === 401) {
+      signInFailed();
+    } else {
+      sessionStarted();
+    }
   }
 
   // React's StrictMode runs effects twice in development. Start only once.
@@ -377,6 +402,7 @@ export default function App() {
 
       <DeveloperPanel
         signedIn={screen === "bank"}
+        inAppHeldBack={inAppHeldBack}
         onShowWaitingInApp={showWaitingInApp}
         onSendEvent={sendEvent}
       />
@@ -474,6 +500,7 @@ function SignInForm({ onSignIn }: { onSignIn: (member: User, showInapp: boolean)
 // Demo only: the developer panel.
 function DeveloperPanel(props: {
   signedIn: boolean;
+  inAppHeldBack: boolean;
   onShowWaitingInApp: () => void;
   onSendEvent: (name: string) => void;
 }) {
@@ -505,9 +532,11 @@ function DeveloperPanel(props: {
       {props.signedIn && (
         <div className="dev-block">
           <h3>Try it</h3>
-          <div className="row">
-            <button onClick={props.onShowWaitingInApp}>Show waiting in-app</button>
-          </div>
+          {props.inAppHeldBack && (
+            <div className="row">
+              <button onClick={props.onShowWaitingInApp}>Show waiting in-app</button>
+            </div>
+          )}
           <form className="row" onSubmit={submitEvent}>
             <input name="event" placeholder="Custom event name" required />
             <button type="submit">Send event</button>

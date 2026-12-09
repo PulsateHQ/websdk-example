@@ -81,10 +81,17 @@ mobile apps use as `alias`, and the same value as `guid`. `firstName`,
 `lastName`, `email`, `phone`, `age` and `gender` (`"man"` or `"woman"`) are
 optional. Leave out the ones you do not have.
 
-`init` returns nothing. A wrong key or an unregistered domain is reported to
-the error handler only. `getUnreadCount` calls back once the session is active,
-so the page treats its first callback as "signed in" and shows the sign-in form
-again if the error handler fires first.
+`init` returns nothing. Every failed request goes to the error handler,
+also during sign-in. The page tells two cases apart there:
+
+- **The session did not start** (wrong key, unregistered domain, no network):
+  `pws` is missing, or the status is 401. The page shows the sign-in form again.
+- **The session started and a later request failed**, for example the member's
+  details were rejected: `pws` is there. The member stays signed in and the
+  error is shown.
+
+`getUnreadCount` calls back once the session is active, so the page treats its
+first callback as "signed in".
 
 The SDK keeps the member in `sessionStorage` under `pws`, so the session
 survives reloads and navigation in the same tab. `app.js` calls `init` only
@@ -102,9 +109,13 @@ In-app messages come from campaigns and journeys in the Pulsate CMS. After
 
 To choose the moment yourself, untick **Show the waiting in-app message right
 after sign-in**. The page then calls `init(member, { showInapp: false })`, and
-**Show waiting in-app** in the developer panel calls `getInappNotification`,
-which shows the modal.
-Its callback gets `null` when nothing is waiting.
+a **Show waiting in-app** button appears in the developer panel. It calls
+`getInappNotification` and then goes away.
+
+`getInappNotification` shows the in-app that came with sign-in, every time it is
+called, so call it once. Its callback gets `null` when there is none; otherwise
+do not rely on the value. The SDK keeps that in-app in memory only, so it is
+lost on a page reload.
 
 The **Show sample in-app** button is local to this demo: it renders a built-in
 message with the SDK's markup and classes, so you can see the styling without a

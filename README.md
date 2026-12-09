@@ -177,8 +177,9 @@ one at a time.
 | none | Network error |
 
 A failed sign-in is only reported here. The examples wait for the session to
-become active before they show the signed-in screen, and go back to the sign-in
-form when the error handler fires first.
+become active before they show the signed-in screen. They go back to the
+sign-in form when the session did not start. When the session started and a
+later request failed, the member stays signed in and the error is shown.
 
 ## Notes
 

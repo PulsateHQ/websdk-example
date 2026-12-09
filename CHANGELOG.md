@@ -23,6 +23,7 @@ Examples for `@pulsatehq/web-sdk` 1.0.1.
   a key pasted on the page.
 - The examples now wait for the session to become active before showing the
   signed-in screen. A failed sign-in returns to the sign-in form with the error.
+  A session that started stays signed in when a later request fails.
 - Without a key, the examples say so and do not start the SDK.
 - The repository is now provided under the Pulsate Web SDK License instead of
   the MIT License.

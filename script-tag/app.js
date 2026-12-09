@@ -25,6 +25,7 @@ function signIn(member, options) {
   } else {
     PulsateSDK.init(member);
   }
+  inAppHeldBack = Boolean(options);
   waitForSession();
 }
 
@@ -43,11 +44,18 @@ function waitForSession() {
   DemoLog.call("PulsateSDK.getUnreadCount");
   PulsateSDK.getUnreadCount(function (data) {
     if (attempt !== sessionAttempt) return; // an older, failed attempt
-    waitingForSession = false;
     DemoLog.result("Session active. getUnreadCount", data);
     showUnreadBadge(data.unreadCount);
-    openBank();
+    sessionStarted();
   });
+}
+
+// Runs once per sign-in: from the callback above, or from the error handler
+// when the session started but a later request failed (step 5).
+function sessionStarted() {
+  if (!waitingForSession) return;
+  waitingForSession = false;
+  openBank();
 }
 
 function signInFailed() {
@@ -88,9 +96,15 @@ function signOut() {
 
 // 4b. In-app messages, at a moment you choose: sign in with
 //     { showInapp: false }, then call getInappNotification when the page is
-//     ready for it. The SDK shows the waiting in-app as a modal. The callback
-//     gets null when nothing is waiting.
+//     ready for it. It shows the in-app that came with sign-in, every time it
+//     is called, so call it once. The callback gets null when there is none;
+//     otherwise do not rely on the value. The SDK keeps that in-app in memory
+//     only, so it is lost on a page reload.
+var inAppHeldBack = false; // true after a sign-in with { showInapp: false }
+
 function showWaitingInApp() {
+  inAppHeldBack = false;
+  showWaitingInAppButton();
   DemoLog.call("PulsateSDK.getInappNotification");
   PulsateSDK.getInappNotification(function (inApp) {
     DemoLog.result("getInappNotification", inApp === null ? "No in-app is waiting" : "In-app shown");
@@ -179,11 +193,25 @@ var eventOnOpen = {
 // ---------------------------------------------------------------------------
 
 // error.status: 401 key or domain, 400 validation, 500 server, none = network.
+//
+// Every failed request lands here, also during sign-in. The SDK writes "pws"
+// only after the session has started, so that tells the two cases apart:
+// - no "pws", or a 401: the session did not start, or Pulsate refused it
+// - "pws" is there: the session is active and a later request failed, for
+//   example the member's details. The member stays signed in.
 function handlePulsateError(error) {
   DemoLog.error("Error handler", { status: error.status, message: error.message });
+
+  if (waitingForSession) {
+    if (!hasPulsateSession() || error.status === 401) {
+      signInFailed();
+    } else {
+      sessionStarted();
+    }
+  }
+
   errorBox.textContent = "Pulsate error " + (error.status || "") + ": " + error.message;
   errorBox.hidden = false;
-  if (waitingForSession) signInFailed();
 }
 
 // ---------------------------------------------------------------------------
@@ -195,6 +223,12 @@ function showScreen(name) {
     document.getElementById(id).hidden = id !== name;
   });
   document.getElementById("tools").hidden = name !== "bank";
+  showWaitingInAppButton();
+}
+
+// Offered once, and only when the in-app was held back at sign-in.
+function showWaitingInAppButton() {
+  document.getElementById("show-pending-inapp").hidden = !inAppHeldBack;
 }
 
 function showUnreadBadge(count) {
@@ -228,7 +262,6 @@ function openBank() {
 }
 
 function openView(name) {
-  errorBox.hidden = true;
   document.querySelectorAll("[data-panel]").forEach(function (panel) {
     panel.hidden = panel.dataset.panel !== name;
   });
@@ -266,6 +299,7 @@ document.getElementById("show-inapp").addEventListener("click", showSampleInApp)
 
 document.querySelectorAll("[data-view]").forEach(function (item) {
   item.addEventListener("click", function () {
+    errorBox.hidden = true;
     openView(item.dataset.view);
   });
 });
