@@ -15,7 +15,8 @@ export default defineConfig({
     port: Number(process.env.PORT) || (tls ? 8443 : 8080),
     strictPort: true,
     https: tls ? { cert: fs.readFileSync(cert), key: fs.readFileSync(key) } : undefined,
-    // Local host names such as websdk-demo.test. Add yours if it ends differently.
-    allowedHosts: [".test"],
+    // Host names the dev server answers to besides 127.0.0.1: the local
+    // websdk-demo.test, and ngrok and Cloudflare tunnels. Add yours if it differs.
+    allowedHosts: [".test", ".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".trycloudflare.com"],
   },
 });

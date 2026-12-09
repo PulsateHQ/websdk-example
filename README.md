@@ -56,12 +56,74 @@ commit yours to a public repository.
 
 ## Registering the domain
 
-Under **Domains** on the same CMS page, add the origin you serve the example
+Under **Domains** on the same CMS page, add the address you serve the example
 from. A key does not work until the app has at least one domain: every request
-returns 401 before that. Domains must be `https://`, so plain `http://127.0.0.1:8080` cannot be
-added. Serve the page over HTTPS on a local host name instead, for example with
-[mkcert](https://github.com/FiloSottile/mkcert). Run this from the repository
-root:
+returns 401 before that.
+
+Domains must be `https://`, so plain `http://127.0.0.1:8080` cannot be added.
+There are two easy ways to get an HTTPS address for a page running on your
+machine. Pick one.
+
+| | Option A: a tunnel | Option B: a local certificate |
+|---|---|---|
+| What it is | A service gives your local page a public HTTPS address | Your machine serves HTTPS itself, on a made-up host name |
+| Setup | One install and one command | One install and three commands, one needs your password |
+| Address | Changes each time you start it, unless you reserve one | Always the same |
+| Who can open the page | Anyone with the link, while the tunnel runs | Only your machine |
+
+### Option A: a tunnel (ngrok)
+
+[ngrok](https://ngrok.com) is used here. Any tunnel that gives you an HTTPS
+address works the same way, for example
+[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/).
+
+1. Install ngrok and connect it to your ngrok account (free). The
+   [ngrok setup page](https://dashboard.ngrok.com/get-started/setup) has the
+   install command for your system and your token.
+
+   ```bash
+   brew install ngrok
+   ngrok config add-authtoken <your-ngrok-token>
+   ```
+
+2. Start the example as usual, without certificates, so it serves
+   `http://127.0.0.1:8080`.
+
+3. In a second terminal, start the tunnel to that port:
+
+   ```bash
+   ngrok http 8080
+   ```
+
+   ngrok prints a line like this:
+
+   ```
+   Forwarding    https://a1b2-203-0-113-7.ngrok-free.app -> http://localhost:8080
+   ```
+
+4. Add the `https://` address from that line to **Domains**, exactly as
+   printed, with no slash at the end.
+
+5. Open that address in your browser and use the example there, not on
+   `127.0.0.1`.
+
+Things to know with a tunnel:
+
+- The address changes every time you restart ngrok. Update **Domains** each
+  time, or reserve a fixed address in your ngrok account.
+- The page is public while the tunnel runs. Stop ngrok (Ctrl+C) when you are
+  done, and remove the address from **Domains**.
+- For the `script-tag` example, paste the key on the page instead of saving it
+  in `config.local.js`. The server hands that file to anyone who opens the
+  address.
+- The `npm` example accepts the usual ngrok and Cloudflare Tunnel host names.
+  For another tunnel, add its host name to `allowedHosts` in
+  `npm/vite.config.ts`.
+
+### Option B: a local certificate (mkcert)
+
+[mkcert](https://github.com/FiloSottile/mkcert) creates a certificate your own
+machine trusts. Run this from the repository root:
 
 ```bash
 brew install mkcert && mkcert -install
@@ -71,13 +133,13 @@ echo "127.0.0.1 websdk-demo.test" | sudo tee -a /etc/hosts
 
 Both examples pick the certificates up from `certs/` and then serve
 `https://websdk-demo.test:8443`. Add that address to **Domains**, then open it.
-Without certificates they serve `http://127.0.0.1:8080`.
+Without certificates they serve `http://127.0.0.1:8080`. `certs/` is listed in
+`.gitignore`.
 
-Both examples use the same ports, so one registered domain works for both. Run
-one at a time.
+### How a domain is matched
 
-A domain is compared exactly with the browser's `Origin` header: scheme, host
-and port. No trailing slash, no path, no wildcards.
+A domain is compared exactly with the address in the browser: scheme, host and
+port. No trailing slash, no path, no wildcards.
 
 | Entry | Matches `https://banking.example.com` |
 |---|---|
@@ -85,8 +147,10 @@ and port. No trailing slash, no path, no wildcards.
 | `https://banking.example.com/` | No |
 | `*.example.com` | No |
 
-Each environment (development, test, production) needs its own entry. `certs/`
-is listed in `.gitignore`.
+Each environment (development, test, production) needs its own entry.
+
+Both examples use the same ports, so one registered domain works for both. Run
+one at a time.
 
 ## What the examples cover
 
