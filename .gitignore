@@ -1,2 +1,5 @@
+# Local HTTPS certificates (see README, Registering the domain)
 certs/
+
+# Editor and OS
 .DS_Store

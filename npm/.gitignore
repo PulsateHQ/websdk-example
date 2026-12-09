@@ -1,0 +1,12 @@
+# Your Web SDK key. `npm install` creates .env.local from the committed
+# template; it must never be committed.
+.env.local
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Editor and OS
+.DS_Store

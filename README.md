@@ -1,58 +1,80 @@
-# Pulsate Web SDK example
+# Pulsate Web SDK examples
 
-A one-page "Demo Bank" that integrates the Pulsate Web SDK through the hosted
-script tag. It signs a member in, shows their in-app messages, unread count and
-feed, sends custom events and signs them out, so you can watch each call work
-before wiring it into your own site.
+Runnable examples for the Pulsate Web SDK. Each one is a "Demo Bank" that
+signs a member in, shows their in-app messages, unread count and feed, sends
+custom events and signs them out.
 
-The page is plain HTML and JavaScript with no build step and no dependencies.
-It loads the SDK straight from Pulsate's CDN.
+| Directory | What it is |
+|---|---|
+| [`script-tag`](script-tag) | Plain HTML and JavaScript. Loads the SDK from Pulsate's hosted script. No build step, no dependencies |
+| [`npm`](npm) | React and TypeScript app built with Vite. Installs [`@pulsatehq/web-sdk`](https://www.npmjs.com/package/@pulsatehq/web-sdk) from npm |
+
+Each directory has its own README with setup, run instructions and a tour of
+how it is put together.
+
+Pick `script-tag` if you add Pulsate to a site by pasting a snippet. Pick `npm`
+if your site is built with a bundler (React, Next.js, Vue and similar).
+
+Both examples look like a small online bank, with a sidebar (Overview,
+Transfers, Loans, Inbox) and made-up accounts. The Inbox is the Pulsate feed,
+the badge next to it is the unread count, and opening a page sends a custom
+event.
+
+Both examples cover every public method of the SDK. Both have a developer panel
+with a log that records each call, what the SDK called back with, each request
+sent to Pulsate with its status, and each error. Do something and see what
+comes back.
 
 ## Requirements
 
 | | Version |
 |---|---|
-| Node | 18 or later, only for the local server in `server.mjs` |
+| Node | 20.19 or later on the 20 line, or 22.12 or later |
 | Browser | Any modern browser with ES module support |
 | Pulsate | A Web SDK key and a registered domain, from your Pulsate admin |
 
-## Setup
+## Your Web SDK key
 
-1. In the Pulsate CMS, open **App Settings → Web SDK** and generate a key.
-2. In `index.html`, replace `[WEB_SDK_KEY]` with that key.
-3. Under **Domains** on the same page, add the origin you serve the demo from.
-   See [Registering the domain](#registering-the-domain).
+In the Pulsate CMS, open **App Settings → Web SDK** and generate a key.
 
 Use the same Pulsate app as your mobile integration. A member signed in on the
 web with the same `alias` as on mobile is the same member in Pulsate.
 
-## Running
+Each example reads the key from a file that is listed in its `.gitignore`, so
+the key stays out of the repository:
 
-```bash
-node server.mjs
-```
+| Example | File | Created by |
+|---|---|---|
+| `script-tag` | `script-tag/config.local.js` | `node server.mjs`, on first start |
+| `npm` | `npm/.env.local` | `npm install` |
 
-The server listens on `http://127.0.0.1:8080`. If `certs/cert.pem` and
-`certs/key.pem` exist, it serves HTTPS on `https://127.0.0.1:8443` instead.
-Set `PORT` to change the port.
+Both examples run without a key. They say that no key is set and do not start
+the SDK.
 
-Sign in with any member ID. The page then shows the unread count and the feed;
-the buttons send custom events.
+The Web SDK key is visible in the page, like any browser key. Still, do not
+commit yours to a public repository.
 
 ## Registering the domain
 
-Domains must be `https://`, so plain `http://127.0.0.1:8080` cannot be added.
-Serve the page over HTTPS on a local host name instead, for example with
-[mkcert](https://github.com/FiloSottile/mkcert):
+Under **Domains** on the same CMS page, add the origin you serve the example
+from. A key does not work until the app has at least one domain: every request
+returns 401 before that. Domains must be `https://`, so plain `http://127.0.0.1:8080` cannot be
+added. Serve the page over HTTPS on a local host name instead, for example with
+[mkcert](https://github.com/FiloSottile/mkcert). Run this from the repository
+root:
 
 ```bash
 brew install mkcert && mkcert -install
 mkdir -p certs && mkcert -cert-file certs/cert.pem -key-file certs/key.pem websdk-demo.test
 echo "127.0.0.1 websdk-demo.test" | sudo tee -a /etc/hosts
-node server.mjs
 ```
 
-Add `https://websdk-demo.test:8443` to **Domains**, then open that URL.
+Both examples pick the certificates up from `certs/` and then serve
+`https://websdk-demo.test:8443`. Add that address to **Domains**, then open it.
+Without certificates they serve `http://127.0.0.1:8080`.
+
+Both examples use the same ports, so one registered domain works for both. Run
+one at a time.
 
 A domain is compared exactly with the browser's `Origin` header: scheme, host
 and port. No trailing slash, no path, no wildcards.
@@ -66,62 +88,18 @@ and port. No trailing slash, no path, no wildcards.
 Each environment (development, test, production) needs its own entry. `certs/`
 is listed in `.gitignore`.
 
-## How it is put together
+## What the examples cover
 
-| File | What it holds |
+| SDK feature | Call |
 |---|---|
-| `index.html` | The page, with the Pulsate snippet in `<head>` |
-| `app.js` | Every Pulsate call the demo makes, in order |
-| `style.css` | The page's own styles; the SDK injects its own stylesheet |
-| `server.mjs` | A small static server, HTTPS when certificates are present |
-
-The snippet in `index.html` defines `PulsateSDK` straight away and queues every
-call until the real script has loaded, so `app.js` can call the SDK without
-waiting for it.
-
-| Step | Where | Pulsate call |
-|---|---|---|
-| Load the SDK | `index.html` `<head>` | snippet loads `web-sdk.js` with your key |
-| Sign in | `app.js` `signIn` | `PulsateSDK.init({ alias, guid, firstName, lastName, email })` |
-| Sign out | `app.js` `signOut` | `PulsateSDK.endSession()` |
-| In-app messages | automatic after sign-in | none |
-| Unread count | `app.js` `showUnreadCount` | `PulsateSDK.getUnreadCount(callback)` |
-| Feed | `app.js` `showFeed` | `PulsateSDK.showFeed(containerId)` |
-| Custom events | `app.js` `sendEvent` | `PulsateSDK.saveEvent([name])` |
-| Errors | `app.js` | `PulsateSDK.setErrorHandler(callback)` |
-
-### Sessions
-
-Call `init` once, after your own sign-in succeeds. Pass the member ID your
-mobile apps use as `alias`, and the same value as `guid`.
-
-The SDK keeps the member in `sessionStorage` under `pws`, so the session
-survives reloads and navigation in the same tab. `app.js` calls `init` only
-when `pws` is missing. The SDK sets no cookies.
-
-### In-app messages
-
-In-app messages come from campaigns and journeys in the Pulsate CMS. After
-`init`, the SDK shows the member's pending in-app as a modal. Only large
-(full-screen) in-apps are shown on the web. Each one is shown once.
-
-The **Show sample in-app** button is local to this demo: it renders a built-in
-message with the SDK's markup and classes, so you can see the styling without a
-live campaign.
-
-### Unread count and feed
-
-`getUnreadCount` calls back once the session is active, with
-`{ unreadCount }`. The value is a snapshot from the last feed load and does not
-update live.
-
-`showFeed` renders the feed into the element with the id you pass, without
-`#`. Each call adds a new list, so clear the container first.
-
-### Styling
-
-Every class the SDK adds starts with `pws-`. Override those classes to match
-your own design.
+| Sign in | `init` / `addUser` with `alias`, `guid` and the optional `firstName`, `lastName`, `email`, `phone`, `age`, `gender` |
+| Hold the in-app back at sign-in | `init` / `addUser` with `{ showInapp: false }` |
+| Show the waiting in-app later | `getInappNotification(callback)` |
+| Feed | `showFeed(containerId)` |
+| Unread count | `getUnreadCount(callback)` |
+| Custom events | `saveEvent([name])` |
+| Errors | `setErrorHandler(callback)` |
+| Sign out | `endSession()` |
 
 ## Errors
 
@@ -134,21 +112,27 @@ your own design.
 | 500 | Server error |
 | none | Network error |
 
-If nothing renders and no requests are made, check that `init` received an
-`alias` and that your Content Security Policy allows
-`https://web.pulsatehq.com` in `script-src`, `style-src` and `connect-src`.
+A failed sign-in is only reported here. The examples wait for the session to
+become active before they show the signed-in screen, and go back to the sign-in
+form when the error handler fires first.
 
 ## Notes
-
-The Web SDK key is visible in the page, like any browser key. Do not commit
-yours to a public repository; keep the placeholder in what you push.
 
 Every sign-in creates or updates a member in your Pulsate app. Use test member
 IDs, not real customers.
 
+## Versioning
+
+A tag here matches the `@pulsatehq/web-sdk` release the examples were built and
+tested with. `npm/package.json` pins that exact version. Check out the tag that
+matches the version you depend on. See [`CHANGELOG.md`](CHANGELOG.md).
+
+The `script-tag` example loads Pulsate's hosted script, which always serves the
+latest release.
+
 ## Support
 
-Found a problem with this example? Open an issue here, or contact Pulsate
+Found a problem with these examples? Open an issue here, or contact Pulsate
 support.
 
 ## License

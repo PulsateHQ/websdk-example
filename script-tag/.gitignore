@@ -1,0 +1,6 @@
+# Your Web SDK key. `node server.mjs` creates config.local.js from the
+# committed template; it must never be committed.
+config.local.js
+
+# Editor and OS
+.DS_Store
