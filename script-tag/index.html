@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo Bank</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Demo only: where the key comes from, and the log. config.local.js
+       is gitignored, so your key stays out of the repository. -->
+  <script src="config.local.js"></script>
+  <script src="demo-settings.js"></script>
+  <script src="demo-log.js"></script>
+
+  <!-- Pulsate Web SDK snippet. On your own site, paste it with your key and the
+       script address written in directly, in place of DemoSettings.key and
+       DemoSettings.sdkUrl. This page skips it until a key is set. -->
+  <script>
+    if (DemoSettings.key) (function (p,u,l,s,a,t,e) {
+      var PulsateSDK = PulsateSDK || {};
+      PulsateSDK.init = PulsateSDK.init || function () {
+        (PulsateSDK.q = PulsateSDK.q || []).push(...arguments);
+      };
+      PulsateSDK.addUser = PulsateSDK.init
+      PulsateSDK.endSession = PulsateSDK.init.bind(null, {c: 'endSession'});
+      PulsateSDK.showFeed = function () { PulsateSDK.init({ c: 'showFeed', args: arguments });}
+      PulsateSDK.getUnreadCount = function() { PulsateSDK.init({ c: 'getUnreadCount', args: arguments }); }
+      PulsateSDK.setErrorHandler = function() { PulsateSDK.init({ c: 'setErrorHandler', args: arguments }); }
+      PulsateSDK.saveEvent = function() { PulsateSDK.init({ c: 'saveEvent', args: arguments }); }
+      PulsateSDK.getInappNotification = function() { PulsateSDK.init({ c: 'getInappNotification', args: arguments }); }
+
+      p.PulsateSDK = PulsateSDK;
+      PulsateSDK.init({key: a})
+      var x = document.createElement(l);
+      x.type = 'module';
+      x.async = true;
+      x.src = s;
+      var y = u.getElementsByTagName(l)[0];
+      y.parentNode.insertBefore(x, y);
+    })(window, document, 'script', DemoSettings.sdkUrl, DemoSettings.key);
+  </script>
+</head>
+<body>
+  <div class="page">
+    <div class="stage">
+      <p id="error" class="banner-error" hidden></p>
+
+      <!-- No key yet -->
+      <section id="no-key" class="auth" hidden>
+        <div class="auth-card">
+          <div class="brand brand-dark"><span class="brand-mark">D</span>Demo Bank</div>
+          <h1>Add your Web SDK key</h1>
+          <p class="muted">Paste the key in the developer panel, under <strong>Web SDK key</strong>.
+             The demo starts once a key is set.</p>
+        </div>
+      </section>
+
+      <!-- 1. Sign in -->
+      <section id="signin" class="auth" hidden>
+        <form id="login" class="auth-card">
+          <div class="brand brand-dark"><span class="brand-mark">D</span>Demo Bank</div>
+          <h1>Welcome back</h1>
+          <p class="muted">Sign in with any test member ID.</p>
+
+          <label>Member ID (alias) <input name="alias" required autocomplete="off"></label>
+
+          <details class="more">
+            <summary>More member details (optional)</summary>
+            <div class="fields">
+              <label>First name <input name="firstName"></label>
+              <label>Last name <input name="lastName"></label>
+              <label class="wide">Email <input name="email" type="email"></label>
+              <label class="wide">Phone <input name="phone" type="tel" placeholder="+15551234567"></label>
+              <label>Age <input name="age" type="number" min="0" max="150"></label>
+              <label>Gender
+                <select name="gender">
+                  <option value="">Not set</option>
+                  <option value="man">Man</option>
+                  <option value="woman">Woman</option>
+                </select>
+              </label>
+            </div>
+          </details>
+
+          <label class="check">
+            <input name="showInapp" type="checkbox" checked>
+            Show the waiting in-app message right after sign-in
+          </label>
+          <button type="submit" class="primary">Sign in</button>
+        </form>
+      </section>
+
+      <!-- Waiting for Pulsate to confirm the session -->
+      <section id="pending" class="auth" hidden>
+        <div class="auth-card center">
+          <div class="spinner"></div>
+          <p class="muted">Signing in&hellip;</p>
+        </div>
+      </section>
+
+      <!-- 2. Signed in: the bank -->
+      <div id="bank" class="bank" hidden>
+        <nav class="sidebar">
+          <div class="brand"><span class="brand-mark">D</span>Demo Bank</div>
+
+          <div class="nav">
+            <button class="nav-item" data-view="overview">
+              <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+              Overview
+            </button>
+            <button class="nav-item" data-view="transfers">
+              <svg viewBox="0 0 24 24"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>
+              Transfers
+            </button>
+            <button class="nav-item" data-view="loans">
+              <svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg>
+              Loans
+            </button>
+            <button class="nav-item" data-view="inbox">
+              <svg viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 13h5l1 3h6l1-3h5"/></svg>
+              Inbox
+              <span id="unread" class="badge" hidden>0</span>
+            </button>
+          </div>
+
+          <div class="member">
+            <span id="member-initials" class="avatar"></span>
+            <div class="member-text">
+              <strong id="member-name"></strong>
+              <span id="member-alias"></span>
+            </div>
+            <button id="logout" class="ghost">Sign out</button>
+          </div>
+        </nav>
+
+        <main class="content">
+          <!-- Overview -->
+          <section data-panel="overview" hidden>
+            <h1 id="greeting">Good day</h1>
+            <p class="muted">Here is where your money stands today.</p>
+
+            <div class="accounts">
+              <article class="account">
+                <span class="muted">Everyday Checking &middot; 4821</span>
+                <strong>$4,280.15</strong>
+                <span class="trend up">+$1,250.00 this month</span>
+              </article>
+              <article class="account">
+                <span class="muted">High-Yield Savings &middot; 7730</span>
+                <strong>$12,930.00</strong>
+                <span class="trend up">4.10% APY</span>
+              </article>
+              <article class="account">
+                <span class="muted">Rewards Card &middot; 0094</span>
+                <strong>$642.37</strong>
+                <span class="trend">Payment due Dec 28</span>
+              </article>
+            </div>
+
+            <button class="teaser" data-view="inbox">
+              <span>You have <strong id="teaser-count">0</strong> unread messages from Demo Bank</span>
+              <span class="link">Open inbox &rarr;</span>
+            </button>
+
+            <h2>Recent activity</h2>
+            <table class="activity">
+              <tr><td>Blue Bottle Coffee</td><td class="muted">Dec 8 &middot; Rewards Card</td><td class="amount">-$6.40</td></tr>
+              <tr><td>Payroll, Acme Corp</td><td class="muted">Dec 5 &middot; Checking</td><td class="amount up">+$3,150.00</td></tr>
+              <tr><td>City Power &amp; Light</td><td class="muted">Dec 4 &middot; Checking</td><td class="amount">-$84.12</td></tr>
+              <tr><td>Transfer to Savings</td><td class="muted">Dec 1 &middot; Checking</td><td class="amount">-$500.00</td></tr>
+              <tr><td>Trader Joe's</td><td class="muted">Nov 30 &middot; Rewards Card</td><td class="amount">-$57.83</td></tr>
+            </table>
+          </section>
+
+          <!-- Transfers: opening this page sends the custom event viewed_transfers -->
+          <section data-panel="transfers" hidden>
+            <h1>Transfers</h1>
+            <p class="muted">Move money between your accounts.</p>
+            <p class="event-note">Opening this page sent the custom event <code>viewed_transfers</code> to Pulsate.</p>
+
+            <form id="transfer-form" class="card form-grid">
+              <label>From
+                <select><option>Everyday Checking &middot; 4821</option><option>High-Yield Savings &middot; 7730</option></select>
+              </label>
+              <label>To
+                <select><option>High-Yield Savings &middot; 7730</option><option>Everyday Checking &middot; 4821</option></select>
+              </label>
+              <label class="wide">Amount <input type="number" min="1" step="0.01" placeholder="0.00" required></label>
+              <button type="submit" class="primary wide">Send transfer</button>
+              <p id="transfer-done" class="muted wide" hidden>Demo only: no money moved. The custom event
+                <code>completed_transfer</code> was sent to Pulsate.</p>
+            </form>
+          </section>
+
+          <!-- Loans: opening this page sends the custom event viewed_loan_offer -->
+          <section data-panel="loans" hidden>
+            <h1>Loans</h1>
+            <p class="muted">Offers picked for you.</p>
+            <p class="event-note">Opening this page sent the custom event <code>viewed_loan_offer</code> to Pulsate.</p>
+
+            <article class="offer">
+              <div>
+                <span class="pill">Pre-approved</span>
+                <h2>Personal loan up to $25,000</h2>
+                <p>Fixed rates from 6.90% APR. No fees, funds in your account the next business day.</p>
+              </div>
+              <button class="primary" data-event="clicked_loan_offer">I am interested</button>
+            </article>
+          </section>
+
+          <!-- Inbox: the Pulsate feed -->
+          <section data-panel="inbox" hidden>
+            <div class="head-row">
+              <div>
+                <h1>Inbox</h1>
+                <p class="muted">Messages from Demo Bank. This list is the Pulsate feed.</p>
+              </div>
+              <button id="reload-feed" class="ghost-dark">Reload</button>
+            </div>
+            <div id="pulsate-feed"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- Demo only: the developer panel, filled by demo-log.js and app.js -->
+    <aside class="dev">
+      <div class="dev-head">
+        <h2>Developer panel</h2>
+        <span class="muted">Not part of the bank. Shows what the SDK does.</span>
+      </div>
+
+      <details id="setup" class="dev-block">
+        <summary>Web SDK key: <span id="key-status"></span></summary>
+        <form id="key-form">
+          <p class="muted">From CMS &rarr; App Settings &rarr; Web SDK. Kept in this browser only.
+             You can also put it in <code>config.local.js</code>.</p>
+          <input name="key" autocomplete="off" placeholder="Web SDK key" required>
+          <div class="row">
+            <button type="submit" class="primary">Save and reload</button>
+            <button type="button" id="key-reset">Forget pasted key</button>
+          </div>
+        </form>
+      </details>
+
+      <div id="tools" class="dev-block" hidden>
+        <h3>Try it</h3>
+        <div class="row">
+          <button id="show-pending-inapp">Show waiting in-app</button>
+          <button id="show-inapp">Show sample in-app</button>
+        </div>
+        <form id="event-form" class="row">
+          <input name="event" placeholder="Custom event name" required>
+          <button type="submit">Send event</button>
+        </form>
+      </div>
+
+      <div class="dev-block log">
+        <div class="head-row">
+          <h3>Log</h3>
+          <div class="row">
+            <button id="log-copy">Copy</button>
+            <button id="log-clear">Clear</button>
+          </div>
+        </div>
+        <p id="log-empty" class="muted">Nothing yet. Every Pulsate call, result, request and error shows up here.</p>
+        <ol id="log-list"></ol>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Demo only: a sample in-app with the same markup and classes the SDK uses,
+       so the SDK's stylesheet renders it like a real one. Real in-apps come
+       from campaigns and journeys in the Pulsate CMS. -->
+  <template id="sample-inapp">
+    <div class="pws-preview">
+      <div class="pws-card pws-flex">
+        <div class="pws-img-box">
+          <img class="pws-img" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%231d4f91'/%3E%3Cstop offset='1' stop-color='%230b6e66'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='600' height='600' fill='url(%23g)'/%3E%3Crect x='120' y='190' width='360' height='220' rx='24' fill='%23ffffff' fill-opacity='.92'/%3E%3Crect x='150' y='230' width='70' height='50' rx='8' fill='%23e0b84f'/%3E%3Crect x='150' y='330' width='300' height='18' rx='9' fill='%231d4f91' fill-opacity='.35'/%3E%3Crect x='150' y='362' width='180' height='18' rx='9' fill='%231d4f91' fill-opacity='.25'/%3E%3C/svg%3E">
+        </div>
+        <div class="pws-flex pws-flex-col pws-content-box">
+          <div class="pws-text-box">
+            <div class="pws-headline">Your new card is ready</div>
+            <div class="pws-text">Activate your Demo Bank card in a few taps and start earning 2% cash back on everyday purchases.</div>
+          </div>
+          <div class="pws-cta">
+            <a href="https://example.com" target="_blank" rel="noopener" class="pws-ievent pws-cta-item pws-block pws-rounded-3xl pws-close-modal">Activate card</a>
+            <button type="button" class="pws-ievent pws-cta-item pws-block pws-rounded-3xl pws-close-modal">Not now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "name": "pulsate-web-sdk-example-npm",
+  "private": true,
+  "version": "1.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "node -e \"const f='.env.local',s=require('fs');s.existsSync(f)||s.copyFileSync('.env.example',f)\""
+  },
+  "dependencies": {
+    "@pulsatehq/web-sdk": "1.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}
